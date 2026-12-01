@@ -168,6 +168,27 @@ table.board td.ord:first-child{text-align:right}
 .chartbox .mine{fill:none;stroke:var(--accent);stroke-width:2}
 .chartbox .dot{fill:var(--accent);stroke:var(--surface);stroke-width:2}
 .tip{position:absolute;top:0;transform:translateX(-50%);pointer-events:none;background:var(--surface);color:var(--ink);border:1px solid var(--line);padding:4px 8px;font-family:var(--mono);font-size:12px;white-space:nowrap}
+/* Mock Deflection: two fixed price sheets and the ticket side by side; the ticket moves on top when narrow */
+.rules{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:8px;font-size:14px}
+.mdesk{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(300px,400px);gap:16px;align-items:start}
+@media (max-width:1180px){.mdesk{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.mdesk .ticket{grid-column:1/-1;order:-1}}
+@media (max-width:700px){.mdesk{grid-template-columns:minmax(0,1fr)}}
+.mdesk table.board{font-size:13px}
+.mdesk table.board td,.mdesk table.board th{padding:4px 6px}
+.mdesk table.board .dl{color:var(--muted);font-size:11px}
+.mdesk table.board td.hl{font-weight:600;box-shadow:inset 3px 0 0 currentColor}
+.mdesk table.board td.hl-b{background:color-mix(in srgb,var(--bid) 18%,var(--surface));color:var(--bid)}
+.mdesk table.board td.hl-s{background:color-mix(in srgb,var(--ask) 18%,var(--surface));color:var(--ask)}
+.mdesk table.board td.hl::before{content:attr(data-w);float:left;font-size:11px;font-weight:600}
+.log{display:flex;flex-direction:column;gap:4px;font-size:13px;max-height:220px;overflow:auto}
+.log .empty{color:var(--muted)}
+.subtabs{display:flex;flex-wrap:wrap;gap:4px;border-bottom:1px solid var(--line);margin-bottom:20px}
+.ordrow{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center}
+.ordlist{display:flex;flex-direction:column;gap:6px;border-top:2px solid var(--line);padding-top:10px;font-size:13px;font-weight:600;letter-spacing:.03em}
+.ordlist .ordrow{flex-wrap:nowrap;justify-content:space-between}
+.ordlist .btn.mini{margin-left:0;flex:none}
+.ordlist .empty{color:var(--muted);font-weight:400;text-transform:uppercase}
+.btn.mini{padding:2px 8px;font-size:12px;margin-left:auto}
 @media (prefers-reduced-motion:no-preference){.shake{animation:shake .25s}}
 @keyframes shake{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
 </style>
@@ -333,84 +354,142 @@ table.board td.ord:first-child{text-align:right}
 
   <!-- ============ PRACTISE ============ -->
   <main id="practise" role="tabpanel" aria-labelledby="tab-practise" hidden>
-    <form class="panel setup" id="setup" novalidate>
-      <h2>New game</h2>
-      <fieldset class="choice">
-        <legend class="label">Mode</legend>
-        <div class="opts">
-          <label class="check" for="inDefl">
-            <input type="radio" name="mode" id="inDefl" value="defl" checked>
-            <span><b>Deflection</b><br><small class="muted">Customers' trades deflect your vol fair by D. Every answer has one right value.</small></span>
-          </label>
-          <label class="check" for="inOiv">
-            <input type="radio" name="mode" id="inOiv" value="oiv">
-            <span><b>Order implied volatility</b><br><small class="muted">No D. Big customer orders on the board tell you where vol is. Scored on sensible markets, with a running PnL.</small></span>
-          </label>
-        </div>
-      </fieldset>
-      <div class="fields">
-        <div class="field bold">
-          <label class="label" for="inQ">Q &middot; quote depth</label>
-          <input type="number" id="inQ" value="15" min="1" step="1" inputmode="decimal">
-          <small>Position &nu; per fill per instrument &nu;: vega you trade for one &nu; of edge.</small>
-        </div>
-        <div class="field bold">
-          <label class="label" for="inD">D &middot; deflection depth</label>
-          <input type="number" id="inD" value="25" min="1" step="1" inputmode="decimal">
-          <small>Position &nu; per vol point bump per instrument &nu;. Must be larger than Q.</small>
-        </div>
-      </div>
-      <div class="field">
-        <label class="label" for="inSteps">Steps: <span class="num" id="stepsOut">30</span></label>
-        <input type="range" id="inSteps" min="10" max="100" step="1" value="30">
-      </div>
-      <label class="check" for="inOev">
-        <input type="checkbox" id="inOev">
-        <span><b>OEV view</b><br><small class="muted">Show each strike's option equivalent vega and only the ATM straddle's true &nu;. Fixed for the whole game.</small></span>
-      </label>
-      <label class="check" for="inTwo">
-        <input type="checkbox" id="inTwo">
-        <span><b>Two expiries</b><br><small class="muted">Two boards on the same future and the same starting vol, shown side by side above the questions.</small></span>
-      </label>
-      <fieldset class="choice">
-        <legend class="label">Sizing</legend>
-        <div class="opts">
-          <label class="check" for="inLinear">
-            <input type="radio" name="sizing" id="inLinear" value="linear" checked>
-            <span><b>Linear</b><br><small class="muted">lots = Q &times; (edge / &nu;) / &nu;. Twice the edge, twice the size.</small></span>
-          </label>
-          <label class="check" for="inQuad">
-            <input type="radio" name="sizing" id="inQuad" value="quad">
-            <span><b>Quadratic</b><br><small class="muted">lots = Q &times; (edge / &nu;)&sup2; / &nu;. Twice the edge, four times the size.</small></span>
-          </label>
-        </div>
-      </fieldset>
-      <small class="muted">Q is a random multiple of 5 from 10 to 50. D is a random multiple of 5 from 1.2 Q to 2.5 Q. Edit either box to choose your own. You get 30 seconds per step on the clock.</small>
-      <div class="err" id="setupErr" role="alert"></div>
-      <div class="setup-actions"><button class="btn" type="submit" id="startBtn">Start</button><button class="btn ghost" type="button" id="rerollBtn">Re-roll Q and D</button></div>
-    </form>
+    <div class="subtabs" role="tablist">
+      <button class="tab" role="tab" id="sub-mock" aria-controls="mock" aria-selected="true">Mock Deflection</button>
+      <button class="tab" role="tab" id="sub-orig" aria-controls="orig" aria-selected="false">Original Games</button>
+    </div>
 
-    <div id="game" hidden>
-      <div class="desk" id="desk">
-        <div class="boardwrap">
-          <div class="panel">
-            <div class="facts" id="facts"></div>
-          </div>
-          <div id="boards"></div>
-          <p class="muted" style="font-size:13px">Board values are at the starting implied volatility and do not update.</p>
+    <!-- ---------- Mock Deflection (default game) ---------- -->
+    <div id="mock" role="tabpanel" aria-labelledby="sub-mock">
+      <form class="panel setup" id="mSetup" novalidate>
+        <h2>Mock Deflection</h2>
+        <p class="muted">SONIA options on one fixed price sheet. Everything is in OEV, every market is for 500 OEV, and you quote to the nearest ¼.</p>
+        <ul class="rules">
+          <li><b>The sheet.</b> July and September, strikes 95 to 97. Each option shows its pre-trading fair and its delta (8.35<span class="muted">/47</span>), then its OEV per lot (at the money = 1) and its skew per lot. Prices are quoted ×100, so 8.35 is really 0.0835.</li>
+          <li><b>Size.</b> Every request is 500 OEV: lots = 500 ÷ the structure's OEV, rounded to the nearest 5. A structure with 0 OEV, such as some risk reversals, is 500 lots.</li>
+          <li><b>Edge per lot.</b> July: |OEV| + |skew|. September: 2 × |OEV| + |skew|. For example, the Jul 95.7 put (fair 1.96, OEV 0.4, skew −1) needs 1.4 of edge, so it is 0.56/3.36, quoted 0.5/3.25 in 1,250 lots.</li>
+          <li><b>Deflection.</b> Everything trades as a vol bet. When a customer trades 500 OEV of July with you, your July fair moves 1 OEV in their direction and September moves 1 OEV. 500 OEV of September moves September 2 OEV and July 0.5 OEV. A move of 1 OEV shifts each option by its OEV × 1.00. Skew never moves, and 0-OEV structures don't deflect.</li>
+          <li><b>Orders.</b> Customers leave 500 OEV orders, only in instruments with 0 skew, building up to 3 bids and 3 offers. Most sit inside your market. Their edge e is the distance from your fair divided by the edge you would charge on that instrument. A customer bid moves the vol-buying side of your markets up by e OEV × the term's edge multiple (1 in July, 2 in September), with half that in the other expiry. A customer offer moves the vol-selling side down in the same way. Only that one side moves. With several orders, only the best one counts in each expiry: the one that moves that expiry most. Because you can trade one expiry against an order in the other, that best order can come from the other expiry. For example, a 19.50 bid for 250 Jul 96 straddles is 1.05 over the 18.45 fair, so e = 0.525. Your Jul 95.7/96.3 strangle bid becomes 3.61 + 0.525 × 0.8 − 0.8 = 3.23, quoted 3.25, and your Sep 96 straddle bid 27.01 + 0.525 × 2 − 4 = 24.06, quoted 24.</li>
+          <li><b>Orders outside your market.</b> If an order is through your market (a bid at or above your fair + edge on that instrument, or an offer at or below fair − edge), trade it with its button before you quote. That is a trade like any other, and it deflects you. Trading one scores +1. Leaving one when you submit your next market scores −1, and someone else takes it. Trading an order that was not through your market also scores −1.</li>
+          <li><b>Scoring.</b> Each side scores 1 at the nearest ¼ to the exact price, ½ if it is ¼ out, and 0 otherwise. It is a speed game: the clock runs from your first market to your last.</li>
+        </ul>
+        <div class="field">
+          <label class="label" for="mSteps">Markets: <span class="num" id="mStepsOut">20</span></label>
+          <input type="range" id="mSteps" min="5" max="60" step="1" value="20">
         </div>
-        <div class="ticket">
-          <div class="panel" style="display:flex;flex-direction:column;gap:10px">
-            <div class="progress">
-              <span><span class="label">Step</span> <span class="num" id="stepNo"></span></span>
-              <span><span class="label">Score</span> <span class="num" id="score"></span></span>
+        <label class="check" for="mOrd">
+          <input type="checkbox" id="mOrd" checked>
+          <span><b>Customer orders</b><br><small class="muted">Orders appear in 0-skew instruments and move one side of your market.</small></span>
+        </label>
+        <label class="check" for="mShow">
+          <input type="checkbox" id="mShow">
+          <span><b>Show options</b><br><small class="muted">Highlight each structure's legs on the sheet: bought legs in green, sold legs in red, with how many of each.</small></span>
+        </label>
+        <div class="setup-actions"><button class="btn" type="submit">Start</button></div>
+      </form>
+
+      <div id="mGame" hidden>
+        <div class="mdesk">
+          <div class="panel bpanel" id="mBoard0"></div>
+          <div class="panel bpanel" id="mBoard1"></div>
+          <div class="ticket">
+            <div class="panel" style="display:flex;flex-direction:column;gap:10px">
+              <div class="progress">
+                <span><span class="label">Market</span> <span class="num" id="mStep"></span></span>
+                <span><span class="label">Score</span> <span class="num" id="mScore"></span></span>
+                <span><span class="label">Time</span> <span class="num" id="mClock">0:00</span></span>
+              </div>
+              <div class="pips" id="mPips" aria-hidden="true"></div>
             </div>
-            <div class="pips" id="pips" aria-hidden="true"></div>
+            <div class="panel" id="mCard"></div>
+            <div class="panel" style="display:flex;flex-direction:column;gap:8px"><h3>Your trades</h3><div class="log" id="mTrades"></div></div>
+            <div class="settings-line"><span>Fairs on the sheet are pre-trading and never update.</span><button class="btn ghost" type="button" id="mQuit">New game</button></div>
           </div>
-          <div class="panel" id="card"></div>
-          <div class="settings-line">
-            <span id="settingsLine"></span>
-            <button class="btn ghost" type="button" id="quitBtn">New game</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ---------- Original Games ---------- -->
+    <div id="orig" role="tabpanel" aria-labelledby="sub-orig" hidden>
+      <form class="panel setup" id="setup" novalidate>
+        <h2>New game</h2>
+        <fieldset class="choice">
+          <legend class="label">Mode</legend>
+          <div class="opts">
+            <label class="check" for="inDefl">
+              <input type="radio" name="mode" id="inDefl" value="defl" checked>
+              <span><b>Deflection</b><br><small class="muted">Customers' trades deflect your vol fair by D. Every answer has one right value.</small></span>
+            </label>
+            <label class="check" for="inOiv">
+              <input type="radio" name="mode" id="inOiv" value="oiv">
+              <span><b>Order implied volatility</b><br><small class="muted">No D. Big customer orders on the board tell you where vol is. Scored on sensible markets, with a running PnL.</small></span>
+            </label>
+          </div>
+        </fieldset>
+        <div class="fields">
+          <div class="field bold">
+            <label class="label" for="inQ">Q &middot; quote depth</label>
+            <input type="number" id="inQ" value="15" min="1" step="1" inputmode="decimal">
+            <small>Position &nu; per fill per instrument &nu;: vega you trade for one &nu; of edge.</small>
+          </div>
+          <div class="field bold">
+            <label class="label" for="inD">D &middot; deflection depth</label>
+            <input type="number" id="inD" value="25" min="1" step="1" inputmode="decimal">
+            <small>Position &nu; per vol point bump per instrument &nu;. Must be larger than Q.</small>
+          </div>
+        </div>
+        <div class="field">
+          <label class="label" for="inSteps">Steps: <span class="num" id="stepsOut">30</span></label>
+          <input type="range" id="inSteps" min="10" max="100" step="1" value="30">
+        </div>
+        <label class="check" for="inOev">
+          <input type="checkbox" id="inOev">
+          <span><b>OEV view</b><br><small class="muted">Show each strike's option equivalent vega and only the ATM straddle's true &nu;. Fixed for the whole game.</small></span>
+        </label>
+        <label class="check" for="inTwo">
+          <input type="checkbox" id="inTwo">
+          <span><b>Two expiries</b><br><small class="muted">Two boards on the same future and the same starting vol, shown side by side above the questions.</small></span>
+        </label>
+        <fieldset class="choice">
+          <legend class="label">Sizing</legend>
+          <div class="opts">
+            <label class="check" for="inLinear">
+              <input type="radio" name="sizing" id="inLinear" value="linear" checked>
+              <span><b>Linear</b><br><small class="muted">lots = Q &times; (edge / &nu;) / &nu;. Twice the edge, twice the size.</small></span>
+            </label>
+            <label class="check" for="inQuad">
+              <input type="radio" name="sizing" id="inQuad" value="quad">
+              <span><b>Quadratic</b><br><small class="muted">lots = Q &times; (edge / &nu;)&sup2; / &nu;. Twice the edge, four times the size.</small></span>
+            </label>
+          </div>
+        </fieldset>
+        <small class="muted">Q is a random multiple of 5 from 10 to 50. D is a random multiple of 5 from 1.2 Q to 2.5 Q. Edit either box to choose your own. You get 30 seconds per step on the clock.</small>
+        <div class="err" id="setupErr" role="alert"></div>
+        <div class="setup-actions"><button class="btn" type="submit" id="startBtn">Start</button><button class="btn ghost" type="button" id="rerollBtn">Re-roll Q and D</button></div>
+      </form>
+
+      <div id="game" hidden>
+        <div class="desk" id="desk">
+          <div class="boardwrap">
+            <div class="panel">
+              <div class="facts" id="facts"></div>
+            </div>
+            <div id="boards"></div>
+            <p class="muted" style="font-size:13px">Board values are at the starting implied volatility and do not update.</p>
+          </div>
+          <div class="ticket">
+            <div class="panel" style="display:flex;flex-direction:column;gap:10px">
+              <div class="progress">
+                <span><span class="label">Step</span> <span class="num" id="stepNo"></span></span>
+                <span><span class="label">Score</span> <span class="num" id="score"></span></span>
+              </div>
+              <div class="pips" id="pips" aria-hidden="true"></div>
+            </div>
+            <div class="panel" id="card"></div>
+            <div class="settings-line">
+              <span id="settingsLine"></span>
+              <button class="btn ghost" type="button" id="quitBtn">New game</button>
+            </div>
           </div>
         </div>
       </div>
@@ -452,6 +531,18 @@ function showTab(name){
 $('tab-explain').onclick = () => showTab('explain');
 $('tab-practise').onclick = () => showTab('practise');
 if (location.hash === '#practise') showTab('practise');
+
+/* Practise sub-tabs: Mock Deflection (the default game) and the original games */
+function showSub(name){
+  for (const t of ['mock','orig']){
+    $(t).hidden = t !== name;
+    $('sub-'+t).setAttribute('aria-selected', String(t === name));
+  }
+  // the original games' clock floats over the page, so it only shows on its own sub-tab
+  $('timer').hidden = name !== 'orig' || !G || G.over || !G.timerId;
+}
+$('sub-mock').onclick = () => showSub('mock');
+$('sub-orig').onclick = () => showSub('orig');
 
 /* ---------- full screen ---------- */
 (function(){
@@ -1343,6 +1434,416 @@ $('setup').addEventListener('submit', e => {
 $('stepsOut').textContent = $('inSteps').value;
 rollQD();
 syncMode();
+})();
+</script>
+
+<script>
+/* ============ Mock Deflection ============
+   One fixed SONIA sheet (July and September), everything in OEV, every market 500 OEV, quotes to the nearest 1/4.
+   Edge per lot: sum over expiries of m x |OEV| + |skew|, with m = 1 in July and 2 in September.
+   Deflection: 500 OEV traded in expiry s moves expiry t by m_t OEV (half that when t is not s).
+   A customer order with edge e (as a fraction of the edge we'd charge on it) moves one side the same way, scaled by e. */
+(function(){
+"use strict";
+const $ = id => document.getElementById(id);
+const EPS = 1e-9;
+const rnd = n => Math.floor(Math.random() * n);
+const pick = a => a[rnd(a.length)];
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const minus = s => s.replace('-', '−');
+const f2 = x => minus((Math.abs(x) < 0.005 ? 0 : x).toFixed(2));
+const sg = x => (x < -0.005 ? '− ' : '+ ') + Math.abs(x).toFixed(2);
+const q4 = x => Math.round(x * 4 + 1e-7) / 4;
+const lotsStr = n => Math.round(n).toLocaleString('en-GB');
+
+/* the sheet: [call fair, call delta, put fair, put delta, OEV, skew], strikes 95.0 to 97.0 */
+const KS = Array.from({ length: 21 }, (_, i) => Math.round(950 + i) / 10);
+const kl = i => String(KS[i]);
+const ATM = 10;
+const TERMS = [
+  { name:'Jul', long:'July', m:1, rows:[
+    [98.30,100,0.05,0,0.001,0],[88.34,99,0.09,1,0.005,0],[78.41,99,0.16,1,0.01,0],[68.53,98,0.28,2,0.02,0],
+    [58.72,96,0.47,4,0.05,-0.25],[49.01,94,0.76,6,0.1,-0.5],[39.46,91,1.21,9,0.2,-0.75],[30.21,86,1.96,14,0.4,-1],
+    [21.55,77,3.30,23,0.6,-0.6],[14.04,64,5.79,36,0.8,-0.3],[8.35,47,10.10,53,1,0],[4.74,31,16.49,69,0.8,0.3],
+    [2.74,20,24.49,80,0.6,0.6],[1.65,12,33.40,88,0.4,1],[1.03,8,42.78,92,0.2,0.75],[0.64,5,52.39,95,0.1,0.5],
+    [0.39,3,62.14,97,0.05,0.25],[0.23,2,71.98,98,0.02,0],[0.13,1,81.88,99,0.01,0],[0.07,1,91.82,99,0.005,0],
+    [0.04,0,101.79,100,0.001,0]] },
+  { name:'Sep', long:'September', m:2, rows:[
+    [98.69,98,0.44,2,0.05,-0.1],[88.87,97,0.62,3,0.1,-0.2],[79.12,95,0.87,5,0.2,-0.4],[69.46,94,1.21,6,0.3,-0.6],
+    [59.91,91,1.66,9,0.4,-0.8],[50.54,88,2.29,12,0.5,-1],[41.46,84,3.21,16,0.6,-0.8],[32.83,78,4.58,22,0.7,-0.6],
+    [24.94,70,6.69,30,0.8,-0.4],[18.11,60,9.86,40,0.9,-0.2],[12.63,48,14.38,52,1,0],[8.60,37,20.35,63,0.9,0.2],
+    [5.85,27,27.60,73,0.8,0.4],[4.04,20,35.79,80,0.7,0.6],[2.85,14,44.60,86,0.6,0.8],[2.04,10,53.79,90,0.5,1],
+    [1.48,8,63.23,92,0.4,0.8],[1.08,6,72.83,94,0.3,0.6],[0.78,4,82.53,96,0.2,0.4],[0.55,3,92.30,97,0.1,0.2],
+    [0.39,2,102.14,98,0.05,0.1]] }
+];
+/* strikes used in questions: OEV of at least 0.1, so 500 OEV stays a sensible number of lots */
+const USABLE = TERMS.map(T => T.rows.map((r, i) => r[4] >= 0.1 - EPS ? i : -1).filter(i => i >= 0));
+
+/* ---------- structures ---------- */
+const r6 = x => Math.round(x * 1e6) / 1e6;
+function build(name, legs, note){
+  let tv = 0; const oev = [0, 0], sk = [0, 0];
+  for (const l of legs){
+    const r = TERMS[l.e].rows[l.i];
+    tv += l.w * (l.t === 'C' ? r[0] : r[2]); oev[l.e] += l.w * r[4]; sk[l.e] += l.w * r[5];
+  }
+  const o = oev.map(r6), s = sk.map(r6);
+  const big = Math.max(Math.abs(o[0]), Math.abs(o[1]));
+  const lots = big > EPS ? 500 / big : 500;
+  const req = r6(TERMS.reduce((a, T, e) => a + T.m * Math.abs(o[e]) + Math.abs(s[e]), 0));
+  // lots shown and traded are rounded to the nearest 5; deflection still counts the trade as exactly 500 OEV
+  return { name, legs, note, tv: r6(tv), oev: o, sk: s, lots, shown: Math.max(5, Math.round(lots / 5) * 5), req, big };
+}
+/* sizes stay sensible: either 0 OEV (500 lots) or at least 0.1 OEV a lot (5,000 lots at most),
+   and the edge is at least 0.25 so the bid and offer never round to the same 1/4 */
+const okSize = st => st.req >= 0.25 - EPS && (st.big < EPS || st.big >= 0.1 - EPS);
+const L = (e, t, i, w) => ({ e, t, i, w });
+const legStr = legs => legs.map(l => (l.w > 0 ? '+' : '−') + Math.abs(l.w) + ' ' + TERMS[l.e].name + ' ' + kl(l.i) + ' ' + l.t).join(', ');
+
+const KINDS = ['straddle','straddle','straddle','strangle','strangle','strangle','call','put','cs','ps','fly','rr'];
+function randomStructure(){
+  for (let n = 0; n < 500; n++){
+    const e = rnd(2), T = TERMS[e], U = USABLE[e], has = i => U.includes(i), pre = T.name + ' ';
+    const kind = pick(KINDS);
+    let st = null;
+    if (kind === 'straddle'){
+      const i = Math.random() < 0.5 ? ATM : pick(U);
+      st = build(pre + kl(i) + ' straddle', [L(e,'C',i,1), L(e,'P',i,1)]);
+    } else if (kind === 'strangle'){
+      let i, j;
+      if (Math.random() < 0.6){ const d = 1 + rnd(9); i = ATM - d; j = ATM + d; }
+      else { i = pick(U); j = pick(U); }
+      if (!(i < j) || !has(i) || !has(j)) continue;
+      st = build(pre + kl(i) + '/' + kl(j) + ' strangle', [L(e,'P',i,1), L(e,'C',j,1)]);
+    } else if (kind === 'call' || kind === 'put'){
+      const i = pick(U), t = kind === 'call' ? 'C' : 'P';
+      st = build(pre + kl(i) + ' ' + kind, [L(e,t,i,1)]);
+    } else if (kind === 'cs'){
+      const i = pick(U), j = i + 1 + rnd(3);
+      if (!has(j)) continue;
+      st = build(pre + kl(i) + '/' + kl(j) + ' call spread', [L(e,'C',i,1), L(e,'C',j,-1)]);
+    } else if (kind === 'ps'){
+      const j = pick(U), i = j - 1 - rnd(3);
+      if (!has(i)) continue;
+      st = build(pre + kl(j) + '/' + kl(i) + ' put spread', [L(e,'P',j,1), L(e,'P',i,-1)]);
+    } else if (kind === 'fly'){
+      const b = pick(U), w = 1 + rnd(3), t = Math.random() < 0.5 ? 'C' : 'P';
+      if (!has(b - w) || !has(b + w)) continue;
+      st = build(pre + kl(b - w) + '/' + kl(b) + '/' + kl(b + w) + ' ' + (t === 'C' ? 'call' : 'put') + ' fly',
+        [L(e,t,b-w,1), L(e,t,b,-2), L(e,t,b+w,1)]);
+    } else {
+      // risk reversal: a put below the money against a call above it, quoted puts over
+      const p = pick(U.filter(i => i < ATM)), c = pick(U.filter(i => i > ATM));
+      st = build(pre + kl(p) + '/' + kl(c) + ' risk reversal', [L(e,'P',p,1), L(e,'C',c,-1)], 'Quoted puts over: price = put − call.');
+    }
+    if (st && okSize(st)) return st;
+  }
+  return build('Jul 96 straddle', [L(0,'C',ATM,1), L(0,'P',ATM,1)]);
+}
+/* orders only go in single-expiry, 0-skew, long-vol instruments: ATM options and straddles, and symmetric strangles */
+function orderStructure(){
+  for (let n = 0; n < 200; n++){
+    const e = rnd(2), pre = TERMS[e].name + ' ', kind = pick(['straddle','straddle','call','put','strangle','strangle']);
+    let st;
+    if (kind === 'straddle') st = build(pre + kl(ATM) + ' straddle', [L(e,'C',ATM,1), L(e,'P',ATM,1)]);
+    else if (kind === 'call') st = build(pre + kl(ATM) + ' call', [L(e,'C',ATM,1)]);
+    else if (kind === 'put') st = build(pre + kl(ATM) + ' put', [L(e,'P',ATM,1)]);
+    else { const d = 1 + rnd(9); st = build(pre + kl(ATM - d) + '/' + kl(ATM + d) + ' strangle', [L(e,'P',ATM - d,1), L(e,'C',ATM + d,1)]); }
+    if (Math.abs(st.sk[e]) < EPS && st.oev[e] >= 0.4 - EPS){ st.e = e; return st; }
+  }
+  const st = build('Jul 96 straddle', [L(0,'C',ATM,1), L(0,'P',ATM,1)]); st.e = 0; return st;
+}
+
+/* ---------- pricing ---------- */
+let M = null;
+const fairOf = st => st.tv + st.oev[0] * M.shift[0] + st.oev[1] * M.shift[1];
+function orderEdge(o){                       // e: the order's edge as a fraction of the edge we'd charge on it
+  const f = fairOf(o.st);
+  return (o.side === 'bid' ? o.px - f : f - o.px) / o.st.req;
+}
+const through = o => orderEdge(o) >= 1 - EPS;
+function adjustments(){
+  // per expiry: how far the vol-buying side (buy) moves up and the vol-selling side (sell) moves down, in OEV.
+  // We hedge 500 OEV against one order, so only the best order counts in each expiry; orders through our market are traded, not hedged against.
+  const buy = [0, 0], sell = [0, 0];
+  for (const o of M.book){
+    const e = orderEdge(o);
+    if (e <= EPS || e >= 1 - EPS) continue;
+    for (let t = 0; t < 2; t++){
+      const k = e * TERMS[t].m * (t === o.st.e ? 1 : 0.5);
+      if (o.side === 'bid') buy[t] = Math.max(buy[t], k); else sell[t] = Math.min(sell[t], -k);
+    }
+  }
+  return { buy, sell };
+}
+function quoteOf(st){
+  const fair = fairOf(st), A = adjustments();
+  let bAdj = 0, aAdj = 0;
+  for (let t = 0; t < 2; t++){
+    const o = st.oev[t];
+    // buying the structure buys vol in t when o > 0, sells it when o < 0
+    bAdj += o > 0 ? o * A.buy[t] : o * A.sell[t];
+    aAdj += o > 0 ? o * A.sell[t] : o * A.buy[t];
+  }
+  const bid = fair + bAdj - st.req, ask = fair + aAdj + st.req;
+  return { fair, bAdj, aAdj, bid, ask, qb: q4(bid), qa: q4(ask) };
+}
+/* customer trades `lots` of st: +1 if they buy from us, -1 if they sell to us */
+function deflect(st, lots, sign){
+  for (let s = 0; s < 2; s++){
+    const x = sign * lots * st.oev[s] / 500;
+    if (Math.abs(x) < EPS) continue;
+    for (let t = 0; t < 2; t++) M.shift[t] += x * TERMS[t].m * (t === s ? 1 : 0.5);
+  }
+  M.shift = M.shift.map(r6);
+}
+
+/* ---------- scoring: nearest 1/4 scores 1, a 1/4 out scores 1/2 ---------- */
+function sideScore(user, exact){
+  const lo = Math.floor(exact * 4 + 1e-7) / 4, hi = lo + 0.25;
+  const tie = Math.abs(exact - (lo + 0.125)) < 1e-6;
+  const best = tie ? [lo, hi] : [q4(exact)];
+  const d = Math.min(...best.map(b => Math.abs(user - b)));
+  return d < 1e-6 ? 1 : d <= 0.25 + 1e-6 ? 0.5 : 0;
+}
+
+/* ---------- clock ---------- */
+const fmtClock = ms => { const s = Math.floor(ms / 1000); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+function tick(){ if (M && !M.over) $('mClock').textContent = fmtClock(Date.now() - M.t0); }
+
+/* ---------- game flow ---------- */
+function start(N, orders, show){
+  if (M && M.timer) clearInterval(M.timer);
+  M = { N, orders, show, step: 0, pts: [], sides: [0, 0, 0], bonus: 0, ord: { good: 0, missed: 0, bad: 0 }, shift: [0, 0], book: [], trades: [], notes: [], cur: null, over: false,
+        firstOrderBy: 2 + rnd(3), t0: Date.now() };
+  M.timer = setInterval(tick, 250);
+  $('mSetup').hidden = true; $('mGame').hidden = false;
+  renderBoards(); renderSide(); tick();
+  next();
+}
+function next(){
+  if (!M || M.over) return;
+  M.step++;
+  if (M.step > M.N){ finish(); return; }
+  // the market is priced when it is submitted, after any orders the player trades first
+  M.cur = { st: randomStructure(), done: false };
+  renderCard();
+}
+const ordName = o => (o.side === 'bid' ? 'bid' : 'offer') + ' at ' + f2(o.px) + ' for ' + lotsStr(o.st.shown) + ' ' + o.st.name;
+// "CUSTOMER IS 9.25 BID IN 500 JUL 96 CALLS" / "CUSTOMER HAS 500 JUL 96 CALLS AT 7.25"
+const ordSay = o => (o.side === 'bid'
+  ? 'Customer is ' + f2(o.px) + ' bid in ' + lotsStr(o.st.shown) + ' ' + o.st.name + 's'
+  : 'Customer has ' + lotsStr(o.st.shown) + ' ' + o.st.name + 's at ' + f2(o.px)).toUpperCase();
+function outcome(){
+  const c = M.cur, st = c.st, notes = [];
+  if (Math.random() < 0.3){
+    const sign = Math.random() < 0.5 ? 1 : -1, px = sign > 0 ? c.q.qa : c.q.qb;
+    deflect(st, st.lots, sign);
+    M.trades.unshift({ st, sign, px });
+    notes.push('The customer ' + (sign > 0 ? 'lifted your offer: they bought ' : 'hit your bid: they sold ') + lotsStr(st.shown) + ' ' + st.name + ' at ' + f2(px) + '.');
+  } else notes.push('The customer passed on your ' + st.name + ' market.');
+  if (M.orders){
+    // orders build up gradually: at most one arrives or leaves after each market
+    const room = M.book.filter(o => o.side === 'bid').length < 3 || M.book.filter(o => o.side === 'offer').length < 3;
+    if (M.book.length && Math.random() < 0.1){
+      const o = M.book.splice(rnd(M.book.length), 1)[0];
+      notes.push('A customer pulled their ' + ordName(o) + '.');
+    } else if (room && (Math.random() < 0.4 || (!M.book.length && M.step >= M.firstOrderBy))){
+      const o = newOrder();
+      if (o){ M.book.push(o); notes.push('New order: a customer ' + (o.side === 'bid' ? 'bids ' : 'offers ') + f2(o.px) + ' for ' + lotsStr(o.st.shown) + ' ' + o.st.name + '.'); }
+    }
+  }
+  M.notes = notes;
+}
+function newOrder(){
+  const sides = ['bid', 'offer'].filter(s => M.book.filter(o => o.side === s).length < 3);
+  for (let n = 0; n < 100; n++){
+    const st = orderStructure(), side = pick(sides), f = fairOf(st);
+    if (M.book.some(o => o.st.name === st.name)) continue;      // one order per instrument
+    // most orders sit inside our market; about one in five is through it and should be traded
+    const thru = Math.random() < 0.2, k = pick(thru ? [1.25, 1.5] : [0.25, 0.5, 0.75]);
+    const px = q4(side === 'bid' ? f + k * st.req : f - k * st.req);
+    const o = { st, side, px };
+    const e = orderEdge(o);
+    if (px > 0 && (thru ? e >= 1.05 && e <= 2 : e >= 0.1 && e <= 0.9)) return o;
+  }
+  return null;
+}
+/* the player trades against an order: right if it was through their market, wrong otherwise */
+function tradeOrder(k){
+  const o = M.book[k];
+  if (!o || !M.cur || M.cur.done || M.over) return;
+  const ok = through(o);
+  M.book.splice(k, 1);
+  // the order's owner buys when they bid, so it deflects like a customer buying from us
+  const sign = o.side === 'bid' ? 1 : -1;
+  deflect(o.st, o.st.lots, sign);
+  M.trades.unshift({ st: o.st, sign, px: o.px, mine: true });
+  M.bonus += ok ? 1 : -1; M.ord[ok ? 'good' : 'bad']++;
+  M.ordMsg = ok ? { good: true, text: 'Traded the ' + ordName(o) + ': it was through your market. +1' }
+                : { good: false, text: 'The ' + ordName(o) + ' was not through your market, so trading it gives up edge. −1' };
+  renderProgress(); renderSide();
+}
+function finish(){
+  M.over = true; clearInterval(M.timer);
+  highlight(null);
+  const ms = Date.now() - M.t0, tot = total();
+  renderProgress(); renderSide();
+  $('mCard').innerHTML = '<div class="summary"><div><span class="kind">Finished</span></div>'
+    + '<div><div class="big">' + tot + ' / ' + 2 * M.N + '</div><div class="muted">' + M.N + ' markets in ' + fmtClock(ms) + ', '
+    + (ms / 1000 / M.N).toFixed(1) + ' s a market.</div></div>'
+    + '<div class="scroll"><table class="ex"><tbody>'
+    + '<tr><td>Sides at the nearest ¼</td><td class="num">' + M.sides[0] + '</td></tr>'
+    + '<tr><td>Sides ¼ out</td><td class="num">' + M.sides[1] + '</td></tr>'
+    + '<tr><td>Sides missed</td><td class="num">' + M.sides[2] + '</td></tr>'
+    + '<tr><td>Orders through your market that you traded (+1)</td><td class="num">' + M.ord.good + '</td></tr>'
+    + '<tr><td>Orders through your market that you left (−1)</td><td class="num">' + M.ord.missed + '</td></tr>'
+    + '<tr><td>Orders inside your market that you traded (−1)</td><td class="num">' + M.ord.bad + '</td></tr>'
+    + '<tr><td>Trades</td><td class="num">' + M.trades.length + '</td></tr>'
+    + '<tr><td>Final July move</td><td class="num">' + sg(M.shift[0]) + ' OEV</td></tr>'
+    + '<tr><td>Final September move</td><td class="num">' + sg(M.shift[1]) + ' OEV</td></tr>'
+    + '</tbody></table></div>'
+    + '<div><button class="btn" type="button" id="mAgain">Play again</button></div></div>';
+  $('mAgain').onclick = toSetup;
+  $('mAgain').focus();
+}
+function toSetup(){ if (M && M.timer) clearInterval(M.timer); M = null; $('mGame').hidden = true; $('mSetup').hidden = false; }
+
+/* ---------- rendering ---------- */
+function renderBoards(){
+  TERMS.forEach((T, e) => {
+    let h = '<div class="bhead"><span>' + T.long + '</span><span class="muted" style="font-weight:400">' + T.m + ' OEV edge per 500 OEV</span></div>'
+      + '<div class="scroll"><table class="board"><thead><tr><th>Call</th><th class="k">Strike</th><th>Put</th><th>OEV</th><th>Skew</th></tr></thead><tbody>';
+    T.rows.forEach((r, i) => {
+      h += '<tr' + (i === ATM ? ' class="atm"' : '') + '><td id="mx' + e + 'C' + i + '">' + r[0].toFixed(2) + '<span class="dl">/' + r[1] + '</span></td><td class="k">' + kl(i)
+         + '</td><td id="mx' + e + 'P' + i + '">' + r[2].toFixed(2) + '<span class="dl">/' + r[3] + '</span></td><td class="g">' + r[4] + '</td><td>' + minus(String(r[5])) + '</td></tr>';
+    });
+    $('mBoard' + e).innerHTML = h + '</tbody></table></div><div class="ordlist" id="mOrd' + e + '"></div>';
+  });
+}
+/* "Show options": mark the current structure's legs on the sheet, bought legs green and sold legs red, with their weight */
+function highlight(st){
+  document.querySelectorAll('.mdesk td.hl').forEach(td => { td.classList.remove('hl', 'hl-b', 'hl-s'); td.removeAttribute('data-w'); });
+  if (!st || !M.show) return;
+  for (const l of st.legs){
+    const td = $('mx' + l.e + l.t + l.i);
+    td.classList.add('hl', l.w > 0 ? 'hl-b' : 'hl-s');
+    td.setAttribute('data-w', (l.w > 0 ? '+' : '−') + Math.abs(l.w));
+  }
+}
+function renderSide(){
+  const live = M.cur && !M.cur.done && !M.over;
+  // each expiry's orders sit under its own sheet, written the way a broker says them: bids first, then offers
+  TERMS.forEach((T, e) => {
+    const list = M.book.map((o, k) => ({ o, k })).filter(x => x.o.st.e === e).sort((a, b) => a.o.side === b.o.side ? 0 : a.o.side === 'bid' ? -1 : 1);
+    const box = $('mOrd' + e);
+    box.innerHTML = list.length
+      ? list.map(({ o, k }) => '<div class="ordrow"><span class="' + (o.side === 'bid' ? 'ob' : 'oa') + '">' + esc(ordSay(o)) + '</span>'
+          + (live ? '<button class="btn ghost mini" type="button" data-k="' + k + '">' + (o.side === 'bid' ? 'Sell to it' : 'Buy from it') + '</button>' : '') + '</div>').join('')
+      : '<div class="empty">' + (M.orders ? 'No customer orders' : 'Orders are off') + '</div>';
+    box.querySelectorAll('button[data-k]').forEach(b => { b.onclick = () => tradeOrder(+b.dataset.k); });
+  });
+  const fb = $('mOrdFb');
+  if (fb){ fb.className = M.ordMsg ? 'feedback ' + (M.ordMsg.good ? 'good' : 'bad') : 'feedback'; fb.textContent = M.ordMsg ? M.ordMsg.text : ''; }
+  $('mTrades').innerHTML = M.trades.length
+    ? M.trades.map(t => '<div>' + (t.mine
+        ? 'You ' + (t.sign > 0 ? '<span class="oa">sold</span> ' : '<span class="ob">bought</span> ') + lotsStr(t.st.shown) + ' ' + esc(t.st.name) + ' at <span class="num">' + f2(t.px) + '</span> to an order'
+        : 'Customer ' + (t.sign > 0 ? '<span class="oa">bought</span> ' : '<span class="ob">sold</span> ') + lotsStr(t.st.shown) + ' ' + esc(t.st.name) + ' at <span class="num">' + f2(t.px) + '</span>')
+        + '</div>').join('')
+    : '<div class="empty">No trades yet.</div>';
+}
+const total = () => M.pts.reduce((a, b) => a + b, 0) + M.bonus;
+function renderProgress(){
+  $('mStep').textContent = Math.min(M.step, M.N) + ' / ' + M.N;
+  $('mScore').textContent = minus(String(total())) + ' / ' + 2 * M.pts.length;
+  let h = '';
+  for (let i = 0; i < M.N; i++){
+    const p = M.pts[i];
+    h += '<span class="pip' + (p === undefined ? '' : p >= 2 ? ' p3' : p >= 1 ? ' p2' : p > 0 ? ' p1' : ' p0') + (i === M.step - 1 && !M.over ? ' now' : '') + '"></span>';
+  }
+  $('mPips').innerHTML = h;
+}
+function renderCard(){
+  M.ordMsg = null;
+  renderProgress(); renderSide();
+  const c = M.cur, st = c.st;
+  let h = '<form id="mAns" novalidate style="display:flex;flex-direction:column;gap:14px"><div><span class="kind">Market</span></div>';
+  for (const n of M.notes) h += '<div class="note">' + esc(n) + '</div>';
+  h += '<p class="ask-text">A customer asks for a two-way market in <b class="num">' + lotsStr(st.shown) + '</b> lots of the <b>' + esc(st.name) + '</b>.</p>'
+     + '<div class="legs">' + esc(legStr(st.legs)) + (st.note ? '<br>' + esc(st.note) : '') + '</div>'
+     + '<div class="inputs"><div class="field"><label class="label lbl-bid" for="mBid">Bid</label><input type="text" id="mBid" inputmode="decimal" autocomplete="off"></div>'
+     + '<span class="at">at</span><div class="field"><label class="label lbl-ask" for="mAsk">Offer</label><input type="text" id="mAsk" inputmode="decimal" autocomplete="off"></div></div>'
+     + '<div class="rowend"><button class="btn" type="submit" id="mGo">Submit</button></div>'
+     + '<div class="feedback" id="mOrdFb" role="status"></div>'
+     + '<div class="feedback" id="mFb" role="status"></div></form>';
+  $('mCard').innerHTML = h;
+  renderSide();
+  highlight(st);
+  $('mAns').addEventListener('submit', onSubmit);
+  if (!$('practise').hidden && !$('mock').hidden) $('mBid').focus();
+}
+function parse(id){
+  const s = $(id).value.trim().replace('−', '-').replace(',', '.');
+  return /^[+-]?(\d+\.?\d*|\.\d+)$/.test(s) ? parseFloat(s) : null;
+}
+function working(c){
+  const st = c.st, q = c.q, lines = [];
+  lines.push('sheet fair = ' + (st.legs.length > 1 ? st.legs.map(l => (l.w < 0 ? '− ' : '+ ') + (Math.abs(l.w) > 1 ? Math.abs(l.w) + '×' : '')
+    + f2(TERMS[l.e].rows[l.i][l.t === 'C' ? 0 : 2])).join(' ').replace(/^\+ /, '') + ' = ' : '') + f2(st.tv));
+  const oevTxt = TERMS.map((T, e) => Math.abs(st.oev[e]) > EPS ? T.name + ' OEV ' + minus(String(st.oev[e])) : '').filter(Boolean).join(', ') || 'OEV 0';
+  const skTxt = TERMS.map((T, e) => Math.abs(st.sk[e]) > EPS ? T.name + ' skew ' + minus(String(st.sk[e])) : '').filter(Boolean).join(', ') || 'skew 0';
+  lines.push(oevTxt + '; ' + skTxt + '; lots = ' + lotsStr(st.shown));
+  if (Math.abs(q.fair - st.tv) > 1e-6){
+    lines.push('deflection so far: Jul ' + sg(M.shift[0]) + ' OEV, Sep ' + sg(M.shift[1]) + ' OEV');
+    lines.push('fair = ' + f2(st.tv) + ' ' + sg(q.fair - st.tv) + ' = ' + f2(q.fair));
+  }
+  lines.push('edge = ' + TERMS.map((T, e) => (Math.abs(st.oev[e]) > EPS ? T.m + '×' + Math.abs(st.oev[e]) : '') + (Math.abs(st.sk[e]) > EPS ? (Math.abs(st.oev[e]) > EPS ? ' + ' : '') + Math.abs(st.sk[e]) : ''))
+    .filter(Boolean).join(' + ') + ' = ' + f2(st.req));
+  const side = (name, adj, x, r, sgn) => lines.push(name + ' = ' + f2(q.fair) + (Math.abs(adj) > 1e-6 ? ' ' + sg(adj) + ' (orders)' : '') + ' ' + (sgn < 0 ? '−' : '+') + ' ' + f2(st.req) + ' = ' + f2(x) + ' → ' + f2(r));
+  side('bid', q.bAdj, q.bid, q.qb, -1);
+  side('offer', q.aAdj, q.ask, q.qa, 1);
+  return lines;
+}
+function onSubmit(ev){
+  ev.preventDefault();
+  const c = M.cur;
+  if (c.done){ next(); return; }
+  const b = parse('mBid'), a = parse('mAsk'), fb = $('mFb');
+  if (b === null || a === null){ fb.className = 'feedback bad'; fb.textContent = 'Enter a bid and an offer, for example 3.25 and 4.5.'; return; }
+  // orders still through the market are taken by someone else, at a cost
+  const left = M.book.filter(through);
+  M.book = M.book.filter(o => !through(o));
+  M.bonus -= left.length; M.ord.missed += left.length;
+  const leftMsg = left.length ? 'You left ' + left.map(o => 'the ' + ordName(o)).join(' and ') + ' through your market, and someone else took ' + (left.length > 1 ? 'them' : 'it') + ': −' + left.length + '.' : '';
+  c.q = quoteOf(c.st);
+  const sb = sideScore(b, c.q.bid), sa = sideScore(a, c.q.ask), pts = sb + sa;
+  c.done = true;
+  M.pts.push(pts);
+  for (const s of [sb, sa]) M.sides[s === 1 ? 0 : s > 0 ? 1 : 2]++;
+  $('mBid').disabled = $('mAsk').disabled = true;
+  const lines = working(c);       // before outcome(): the working uses the deflection this market was priced at
+  outcome();
+  renderProgress(); renderSide();
+  if (pts === 2 && !leftMsg){
+    fb.className = 'feedback good'; fb.textContent = 'Both sides right: +2';
+    setTimeout(() => { if (M && M.cur === c) next(); }, 600);
+    $('mGo').disabled = true;
+    return;
+  }
+  const mark = s => s === 1 ? 'right' : s > 0 ? '¼ out, ½ point' : 'missed';
+  fb.className = 'feedback';
+  fb.innerHTML = (leftMsg ? '<div class="note" style="color:var(--ask)">' + esc(leftMsg) + '</div>' : '') + '<div class="label">Market ' + f2(c.q.qb) + ' / ' + f2(c.q.qa) + ' &middot; bid ' + mark(sb) + ', offer ' + mark(sa) + ': +' + pts + '</div>'
+    + '<div class="work" style="font-family:var(--mono);font-size:13px;color:var(--muted);display:flex;flex-direction:column;gap:2px;overflow-x:auto;white-space:nowrap;margin-top:6px">'
+    + lines.map(l => '<span>' + esc(l) + '</span>').join('') + '</div>';
+  $('mGo').textContent = 'Next';
+  $('mGo').focus();
+}
+
+/* ---------- setup ---------- */
+$('mSteps').addEventListener('input', () => { $('mStepsOut').textContent = $('mSteps').value; });
+$('mSetup').addEventListener('submit', e => { e.preventDefault(); start(parseInt($('mSteps').value, 10), $('mOrd').checked, $('mShow').checked); });
+$('mQuit').onclick = toSetup;
+$('mStepsOut').textContent = $('mSteps').value;
 })();
 </script>
 </body></html>
